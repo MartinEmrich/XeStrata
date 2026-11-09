@@ -38,6 +38,8 @@ README にある `xestrata` のオプションは、`./setup.sh` でも同じで
 .NET 10 の SDK（Ubuntu は `sudo apt install dotnet-sdk-10.0`、Fedora は `sudo dnf install dotnet-sdk-10.0`）で `launcher/` を `build/launcher` にビルドしてから開きます。
 SDK がなければ入れ方を言って止まります。ほかの使い方では .NET を使いません。
 
+setup が名前にないエンジンのオプションは `--` の後に書きます。`./setup.sh --model Q2_0 --no-start -- --kv-resident 20480 --conversation-save DIR` は、それらを setup の選択の後でモデルの args の末尾に足します。同じフラグが二度あるとき、エンジンは後の値を使います。通常の起動はそれらをそのまま使い、`--` のない setup の実行はそれらを落とし、名前を挙げます。
+
 **更新**: `./update.sh` を実行します。git で取得したものなら `git pull` してから、エンジンと Python のパッケージと
 モデルの設定を更新します（モデルは起動しません）。新しい版をダウンロードして別の場所に展開し、そこで `./setup.sh` を
 実行しても構いません。新しいコピーも `XeStrata-data` を見つけて、同じ設定で動きます。

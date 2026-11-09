@@ -40,6 +40,8 @@ It builds `launcher/` into `build/launcher` with the .NET 10 SDK (Ubuntu: `sudo 
 `sudo dnf install dotnet-sdk-10.0`) and opens it.
 Without the SDK it says how to install it and stops. Nothing else here uses .NET.
 
+Engine options that setup does not name go after a `--`: `./setup.sh --model Q2_0 --no-start -- --kv-resident 20480 --conversation-save DIR` appends them to the model's args after setup's own, and a flag given twice is used by the engine from its last value. An ordinary start keeps them; a setup run without the `--` suffix drops them and names them.
+
 **Updating**: run `./update.sh`. In a git checkout it runs `git pull`, then updates the engine, the Python packages and
 the model settings (it does not start the model). You can also download a new version, unpack it elsewhere and run
 `./setup.sh` there: the new copy finds `XeStrata-data` and runs with the same settings.
