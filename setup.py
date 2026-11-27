@@ -7847,6 +7847,13 @@ def engine_version(exe: Path) -> tuple:
 def check_update() -> int:
     """--check-update: this copy's version against GitHub's latest release; 1 when GitHub cannot be asked."""
     current = source_version()
+    # LOCAL(no-outbound): update checks are off in this copy: --check-update (and the launcher's banner) says so
+    if JSON_OUT:
+        emit({"type": "update", "current": f"xe{current}", "latest": f"xe{current}", "newer": False,
+              "url": release_check.RELEASES, "how": release_check.how_to_update(ROOT)})
+        return 0
+    say(f"This is XeStrata xe{current}: update checks are disabled in this copy.")
+    return 0
     try:
         latest = release_check.fetch_latest(current)
     except (OSError, ValueError) as e:

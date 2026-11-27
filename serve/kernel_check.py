@@ -92,6 +92,8 @@ def tools_fixed() -> bool | None:
 
 def unfixed_release() -> str | None:
     """The running kernel's release when an Intel GPU runs on its xe driver and the kernel lacks the fix, else None."""
+    # LOCAL(no-outbound): the CVE check is off in this copy: debsecan / arch-audit reach the distro's security tracker
+    return None
     try:
         rel = Path("/proc/sys/kernel/osrelease").read_text().strip()
     except OSError:

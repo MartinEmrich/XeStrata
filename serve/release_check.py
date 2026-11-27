@@ -95,7 +95,8 @@ def is_newer(latest: dict | None, current: str) -> bool:
 
 
 def enabled() -> bool:
-    return os.environ.get("XESTRATA_UPDATE_CHECK", "1").strip() != "0"
+    # LOCAL(no-outbound): update checks are off in this copy: the server never asks GitHub at the start or by clock
+    return False
 
 
 def error_text(e: Exception) -> str:
@@ -115,6 +116,9 @@ class Checker:
         self.lock = threading.Lock()
 
     def check(self, force: bool = False) -> dict:
+        # LOCAL(no-outbound): update checks are off in this copy: not even a forced check asks GitHub
+        if not enabled():
+            return self.info()
         with self.lock:                                # one request to GitHub at a time; the others wait for it
             age = time.time() - self.checked_at if self.checked_at else None
             if age is None or age >= (FORCE_GAP_S if force else EVERY_S):

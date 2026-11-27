@@ -3427,6 +3427,10 @@ class Vision:
 
     @staticmethod
     def _fetch(url: str, public: bool) -> bytes:
+        # LOCAL(no-outbound): the server fetches no image URL for a request (data: URLs and local paths only);
+        # XESTRATA_ALLOW_IMAGE_URL=1 restores it
+        if envvars.get("ALLOW_IMAGE_URL") != "1":
+            raise ValueError("image URLs are disabled in this copy: send the image as a data: URL or a local path")
         too_big = f"the image URL's file is over {IMAGE_URL_MAX >> 20} MiB"
         opener = urllib.request.build_opener(_PublicRedirects) if public else urllib.request.build_opener()
         if public and (addr := private_url_host(url)) is not None:
@@ -12531,6 +12535,7 @@ def _main() -> int:
         import strata_tokenizer as ST
         tok = ST.Tokenizer.from_dir(tpath)
     hub = hub_from_config(cfg, a.mcp_config)            # before the minutes of loading: a bad entry stops here
+    hub = None   # LOCAL(no-outbound): MCP servers are not started in this copy: no request reaches an MCP server
     if a.engine == "xestrata":
         if not cfg:
             ap.error("--engine xestrata needs --config")
@@ -12888,6 +12893,7 @@ def _main() -> int:
                                          cfg) or None
     except ValueError as e:
         print(f"[xestrata] WARNING: web search is off: {e}", flush=True)
+    searcher = None   # LOCAL(no-outbound): web search is off in this copy: no request queries a search engine
     deepseek_key = user_settings.get("deepseek_api_key")   # the settings' only (runconfig.GLOBAL_ONLY): never logged
     tinyfish_key = user_settings.get("tinyfish_api_key")
     if searcher == "deepseek" and isinstance(deepseek_key, str) and deepseek_key.strip():
@@ -12910,6 +12916,7 @@ def _main() -> int:
     # A host that runs one model at a time and swaps them (a GPU shared with other work) can name the RPC that does
     # the swap: the web app then offers the models served on this port. {"mode": m} switches, {} only reports.
     svc.switcher = cfg.get("model_switcher") or None
+    svc.switcher = None   # LOCAL(no-outbound): the model-switcher RPC is off in this copy
     svc.port = a.port
     if a.config:                                        # the Chat settings shared with other apps, from last time
         svc.shared_path = str(Path(a.config).with_suffix("")) + ".shared-settings.json"
