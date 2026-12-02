@@ -95,6 +95,10 @@ inline bool device_pointer(void** d, const void* h) {
 /// nor a registration, which is for copies only.
 bool kernels_read_host(const void* p);
 bool kernels_read_registered();
+/// Whether the expert arena must be host USM and not a registered mapping.  The SYCL HIP adapter's registration is for
+/// copies only and the engine reads the arena in place, so there the arena has to be host USM (checked on the card).
+/// Level Zero's mapping faults the same way but is left to the arena's own timing for now: no Intel hardware to check.
+bool arena_needs_host_usm();
 /// Whether the current GPU's copies can read a mapped file's pages in place (neither USM nor registered).  Not a Level
 /// Zero GPU's: the B70's copies of HunyuanImage 3.0's streamed layers from the model file's pages hung on the compute
 /// queue and faulted the copy engine (bcs: Engine memory CAT error, DEVICE_LOST; compute-runtime 26.31 on Linux 7.0's
