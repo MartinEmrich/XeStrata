@@ -654,7 +654,15 @@ bool kernels_read_host(const void* p) {
     catch (const std::exception&) { return false; }
 }
 
-bool kernels_read_registered() { return rt().device().get_backend() != sycl::backend::ext_oneapi_level_zero; }
+// A registered host mapping is kernel-readable on CUDA (it gives the mapping a device address of its own); on Level
+// Zero and on the SYCL HIP adapter the registration is for copies only, so a kernel that reads it faults.
+bool kernels_read_registered() {
+    const sycl::backend be = rt().device().get_backend();
+    return be != sycl::backend::ext_oneapi_level_zero && be != sycl::backend::ext_oneapi_hip;
+}
+
+// The arena's host-USM rule, checked on the SYCL HIP adapter; Level Zero keeps its timed choice (see the header).
+bool arena_needs_host_usm() { return rt().device().get_backend() == sycl::backend::ext_oneapi_hip; }
 
 bool copies_read_mapped_files() { return rt().device().get_backend() == sycl::backend::ext_oneapi_cuda; }
 

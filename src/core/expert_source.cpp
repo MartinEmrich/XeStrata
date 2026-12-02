@@ -4538,12 +4538,20 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
     bounds.push_back(want);
     cuts.push_back(want);
     // STRATA_ARENA_HOST_USM=1: every layer in its own host USM block, which GPU kernels can read (the PCIe share).
-    // Without it the one registered mapping, moved into host USM later only when the measured split reads experts
-    // over PCIe and the runtime's registration is for copies only (Level Zero's): make_kernel_readable.  Unset/auto:
-    // the faster container for a copy to the device, timed once (above); a shared arena stays a mapping.
+    // A registered mapping the kernels cannot read cannot be the arena at all: the engine reads the experts from host
+    // memory in place throughout, so there the arena must be host USM and =0 is ignored with a warning (--mmap-experts
+    // is the way to run on less RAM).  The SYCL HIP adapter's mapping is taken this way, checked on the card; Level
+    // Zero's is not readable either but is left to the timing below for now (no Intel hardware to check it on).  Where
+    // the mapping IS readable (CUDA) =0 is honoured.  Unset/auto: the faster container for a copy to the device, timed
+    // once (above).  A shared arena stays a mapping.
     const int host_usm_want = strata::env_auto("ARENA_HOST_USM");
-    const bool host_usm = host_usm_want >= 0 ? host_usm_want == 1
-                                            : shared_arena_file.empty() && arena_host_usm_faster();
+    const bool mapping_unusable = shared_arena_file.empty() && strata::gpu::arena_needs_host_usm();
+    if (mapping_unusable && host_usm_want == 0)
+        std::fprintf(stderr, "xestrata generate: XESTRATA_ARENA_HOST_USM=0 is ignored: these kernels cannot read a "
+                             "registered mapping, so the arena stays host USM (for less RAM, run --mmap-experts)\n");
+    const bool host_usm = host_usm_want > 0 ? true
+                          : (host_usm_want == 0 && !mapping_unusable) ? false
+                          : shared_arena_file.empty() && (mapping_unusable || arena_host_usm_faster());
     if (!shared_arena_file.empty() && host_usm) {
         err = "shared arena cannot use layer-separated host USM"; return false;
     }
@@ -4555,6 +4563,13 @@ bool ArenaExpertSource::open(const std::string& pack_dir, int64_t n_layers, int6
             ? new PinnedArena(want + (uint64_t) blob, bounds, (uint64_t) blob, host_usm, cuts)
             : new PinnedArena(want + (uint64_t) blob, bounds, 0, shared_arena_file, pack_hash, cuts);
     } catch (const std::exception& e) {
+        // host USM is the only arena these kernels can read; falling back to a mapping would fault at the first window,
+        // so when host USM itself did not fit, ask for the file source instead of building a mapping that crashes.
+        if (mapping_unusable) {
+            err = std::string("ArenaExpertSource: ") + e.what() +
+                  ": these kernels cannot read a registered mapping and host USM did not fit the RAM; run --mmap-experts";
+            return false;
+        }
         // a runtime without the registration (intel/llvm's CUDA adapter has no urUSMImportExp) takes host USM
         if (!shared_arena_file.empty() || (host_usm && host_usm_want >= 0)) {
             err = std::string("ArenaExpertSource: ") + e.what();
